@@ -1,0 +1,209 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+	<!--
+		本文件：常量/参数表（xacro properties）
+
+		用途：
+		- 统一管理 URDF/xacro 中会重复用到的尺寸、偏置、关节限制、惯性参数等。
+		- 在其他 xacro（如 leg.xacro、robot.xacro）里通过 ${property_name} 引用。
+
+		约定：
+		- 单位：长度(m)、质量(kg)、转动惯量(kg·m^2)、角度(rad)、角速度(rad/s)、力矩(N·m)。
+		- 坐标系：遵循 URDF 标准（通常 x 前、y 左、z 上；具体以你的机器人建模为准）。
+		- “left front / LF” 仅表示这一组参数在建模时以左前腿为参考；
+		  其余腿通常通过符号翻转/镜像复用。
+	-->
+
+	<!-- ========================= -->
+	<!-- 1) 数学常量与通用参数    -->
+	<!-- ========================= -->
+	<!-- 圆周率（部分宏或限位计算可能会用到） -->
+	<xacro:property name="PI" value="3.1415926535897931"/>
+	<!-- 细杆/辅助连杆（若用于调试或简化碰撞体）的近似质量：设得很小以避免对动力学产生显著影响 -->
+	<xacro:property name="stick_mass" value="0.00001"/>
+
+	<!-- ========================= -->
+	<!-- 2) 简化碰撞体尺寸参数    -->
+	<!-- ========================= -->
+	<!--
+		说明：
+		- 这些值通常用于 collision 近似几何（如 box/cylinder/sphere）。
+		- 与 meshes/ 下的 STL 外观模型（visual）不一定完全一致。
+		- 适当简化有利于 Gazebo/物理仿真稳定与性能。
+	-->
+	<!-- 机身（trunk）近似尺寸（宽/长/高） -->
+	<xacro:property name="trunk_width" value="0.18"/>
+	<xacro:property name="trunk_length" value="0.31"/>
+	<xacro:property name="trunk_height" value="0.15"/>
+
+	<!-- 髋关节/髋部 link 近似为圆柱：半径与长度 -->
+	<xacro:property name="hip_radius" value="0.05"/>
+	<xacro:property name="hip_length" value="0.04"/>
+
+	<!-- 大腿上端（肩部/关节座）近似圆柱：半径与长度 -->
+	<xacro:property name="thigh_shoulder_radius" value="0.041"/>
+	<xacro:property name="thigh_shoulder_length" value="0.032"/>
+
+	<!-- 大腿主体近似盒体：宽与高（厚度/高度等具体对应方向以你的建模为准） -->
+	<xacro:property name="thigh_width" value="0.03"/>
+	<xacro:property name="thigh_height" value="0.12"/>
+
+	<!-- 小腿主体近似盒体：宽与高 -->
+	<xacro:property name="calf_width" value="0.02"/>
+	<xacro:property name="calf_height" value="0.10"/>
+
+	<!-- 足端（foot）近似球/圆柱的半径 -->
+	<xacro:property name="foot_radius" value="0.02"/>
+
+	<!-- 可选的“细杆”近似尺寸：半径与长度（常用于额外的碰撞/可视辅助） -->
+	<xacro:property name="stick_radius" value="0.01"/>
+	<xacro:property name="stick_length" value="0.2"/>
+
+	<!-- ========================= -->
+	<!-- 3) 运动学（连杆长度/偏置） -->
+	<!-- ========================= -->
+	<!--
+		说明：
+		- thigh_length / calf_length：通常为两个主要连杆的关节间距。
+		- thigh_offset：常见于髋外展关节到髋俯仰关节的侧向偏置（与 hip_offset 概念可能类似）。
+		- 这些值直接影响足端正/逆运动学与步态规划。
+	-->
+	<xacro:property name="thigh_offset" value="0.09815"/>
+	<xacro:property name="thigh_length" value="0.18"/>
+	<xacro:property name="calf_length" value="0.195"/>
+
+	<!-- ================================== -->
+	<!-- 4) 腿相对机身中心的安装偏置/布局 -->
+	<!-- ================================== -->
+	<!--
+		说明：
+		- leg_offset_x / leg_offset_y：腿根（通常髋外展关节/髋 link 原点）相对机身中心的平面偏置。
+		- 四足常用：前后（x）与左右（y）对称，其他腿通过 +/- 组合得到。
+		- hip_offset：常用于髋外展轴到髋俯仰轴的横向/几何偏置。
+	-->
+	<xacro:property name="leg_offset_x" value="0.1934"/>
+	<xacro:property name="leg_offset_y" value="0.0465"/>
+	<!-- trunk_offset_z：机身几何中心到 trunk link 原点的 z 偏置（如果 trunk 的原点不在几何中心可启用） -->
+	<!-- <xacro:property name="trunk_offset_z" value="0.01675"/> -->
+	<xacro:property name="hip_offset" value="0.0955"/>
+
+	<!-- ===================================== -->
+	<!-- 5) 各 link 原点/关节原点的相对位姿偏置 -->
+	<!-- ===================================== -->
+	<!--
+		说明：
+		- 这一组“LF（left front）参考”偏置定义了 link/joint 在父 link 坐标系下的位置。
+		- 其余三条腿通常由 LF 的 x/y 符号翻转得到。
+	-->
+	<!-- 髋 link（或髋关节）相对 trunk 的偏置 -->
+	<xacro:property name="hip_offset_x" value="0.21885"/>
+	<xacro:property name="hip_offset_y" value="0.055"/>
+	<xacro:property name="hip_offset_z" value="0.0"/>
+
+	<!-- 大腿 link 相对髋 link 的偏置 -->
+	<xacro:property name="thigh_offset_x" value="0"/>
+	<xacro:property name="thigh_offset_y" value="0.10"/>
+	<xacro:property name="thigh_offset_z" value="0.0"/>
+
+	<!-- 小腿 link 相对大腿 link 的偏置（z 为负表示向下） -->
+	<xacro:property name="calf_offset_x" value="0.0"/>
+	<xacro:property name="calf_offset_y" value="0.0"/>
+	<xacro:property name="calf_offset_z" value="-0.18"/>
+
+	<!-- ========================= -->
+	<!-- 6) 关节限制与关节动力学  -->
+	<!-- ========================= -->
+	<!--
+		说明：
+		- position_min/max：关节角度上下限（rad）。
+		- velocity_max：最大角速度（rad/s）。
+		- torque_max：执行器最大输出力矩（N·m），常用于 ros2_control/仿真限制。
+		- damping/friction：URDF <dynamics> 参数，会影响仿真中的关节阻尼与摩擦。
+	-->
+	<xacro:property name="damping" value="0.1"/>
+	<xacro:property name="friction" value="0.2"/>
+
+	<!-- hip：通常对应髋外展/内收（roll/abduction）关节 -->
+	<xacro:property name="hip_position_max" value="1.0472"/>
+	<xacro:property name="hip_position_min" value="-1.0472"/>
+	<xacro:property name="hip_velocity_max" value="30"/>
+	<xacro:property name="hip_torque_max" value="23.7"/>
+
+	<!-- thigh：通常对应髋俯仰（pitch）关节 -->
+	<xacro:property name="thigh_position_max" value="3.4907"/>
+	<xacro:property name="thigh_position_min" value="-1.5708"/>
+	<xacro:property name="thigh_velocity_max" value="30"/>
+	<xacro:property name="thigh_torque_max" value="23.7"/>
+
+	<!-- calf：通常对应膝关节（pitch），此处为负角度范围（与零位定义有关） -->
+	<xacro:property name="calf_position_max" value="-0.7906"/>
+	<xacro:property name="calf_position_min" value="-2.5865"/>
+	<xacro:property name="calf_velocity_max" value="15"/>
+	<xacro:property name="calf_torque_max" value="47.4"/>
+
+	<!-- ========================= -->
+	<!-- 7) 惯性参数（质量/质心/转动惯量） -->
+	<!-- ========================= -->
+	<!--
+		说明：
+		- *_mass：link 质量（kg）。
+		- *_com_*：link 质心在该 link 坐标系下的位置（m）。
+		- *_ixx, *_iyy, *_izz, *_ixy, *_ixz, *_iyz：惯性张量元素（kg·m^2）。
+		- 这些值对动力学仿真与控制（尤其是 MPC/全身控制）非常关键。
+	-->
+
+	<!-- trunk（机身） -->
+	<xacro:property name="trunk_mass" value="3.8533"/>
+	<xacro:property name="trunk_com_x" value="-0.0098128"/>
+	<xacro:property name="trunk_com_y" value="7.7066E-06"/>
+	<xacro:property name="trunk_com_z" value="0.0053156"/>
+	<xacro:property name="trunk_ixx" value="0.0183959"/>
+	<xacro:property name="trunk_ixy" value="0.0010672"/>
+	<xacro:property name="trunk_ixz" value="0.0013862"/>
+	<xacro:property name="trunk_iyy" value="0.0416100"/>
+	<xacro:property name="trunk_iyz" value="0.0001709"/>
+	<xacro:property name="trunk_izz" value="0.0455153"/>
+
+	<!-- hip（髋 link，LF 参考） -->
+	<xacro:property name="hip_mass" value="0.31368"/>
+	<xacro:property name="hip_com_x" value="-0.0068085"/>
+	<xacro:property name="hip_com_y" value="0.00087041"/>
+	<xacro:property name="hip_com_z" value="5.608E-05"/>
+	<xacro:property name="hip_ixx" value="0.0001965"/>
+	<xacro:property name="hip_ixy" value="-0.0000030"/>
+	<xacro:property name="hip_ixz" value="0.0000001"/>
+	<xacro:property name="hip_iyy" value="0.0004483"/>
+	<xacro:property name="hip_iyz" value="0.0000001"/>
+	<xacro:property name="hip_izz" value="0.0003484"/>
+
+	<!-- thigh（大腿 link） -->
+	<xacro:property name="thigh_mass" value="0.63875"/>
+	<xacro:property name="thigh_com_x" value="-0.0030589"/>
+	<xacro:property name="thigh_com_y" value="-0.021275"/>
+	<xacro:property name="thigh_com_z" value="-0.026469"/>
+	<xacro:property name="thigh_ixx" value="0.0026543"/>
+	<xacro:property name="thigh_ixy" value="0.0000421"/>
+	<xacro:property name="thigh_ixz" value="-0.0000882"/>
+	<xacro:property name="thigh_iyy" value="0.0025901"/>
+	<xacro:property name="thigh_iyz" value="0.0004282"/>
+	<xacro:property name="thigh_izz" value="0.0008310"/>
+
+	<!-- calf（小腿 link） -->
+	<xacro:property name="calf_mass" value="0.1555119"/>
+	<xacro:property name="calf_com_x" value="0.006215"/>
+	<xacro:property name="calf_com_y" value="-6.1426E-05"/>
+	<xacro:property name="calf_com_z" value="-0.090204"/>
+	<xacro:property name="calf_ixx" value="0.0006880"/>
+	<xacro:property name="calf_ixy" value="0.0000000"/>
+	<xacro:property name="calf_ixz" value="0.0000794"/>
+	<xacro:property name="calf_iyy" value="0.0007052"/>
+	<xacro:property name="calf_iyz" value="0.0000006"/>
+	<xacro:property name="calf_izz" value="0.0000257"/>
+
+	<!-- foot（足端 link） -->
+	<!-- 若 foot 也有惯性张量，请在相应 xacro/urdf 中补齐 ixx/iyy/izz 等用于更真实的接触动力学 -->
+	<xacro:property name="foot_mass" value="0.06"/>
+
+</robot>

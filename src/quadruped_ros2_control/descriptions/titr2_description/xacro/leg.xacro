@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find titr2_description)/xacro/transmission.xacro"/>
+
+  <xacro:macro name="leg" params="name mirror mirror_dae front_hind front_hind_dae">
+    <xacro:property name="hip_link" value="${name + '_hip_Link'}"/>
+    <xacro:property name="thigh_link" value="${name + '_thigh_Link'}"/>
+    <xacro:property name="calf_link" value="${name + '_calf'}"/>
+    <xacro:property name="foot_link" value="${name + '_foot'}"/>
+
+    <xacro:property name="hip_joint" value="${name + '_hip_joint'}"/>
+    <xacro:property name="thigh_joint" value="${name + '_thigh_joint'}"/>
+    <xacro:property name="calf_joint" value="${name + '_calf_joint'}"/>
+    <xacro:property name="foot_joint" value="${name + '_foot_joint'}"/>
+
+    <xacro:property name="thigh_mesh" value="${'L_thigh_Link.STL' if mirror == 1 else 'R_thigh_Link.STL'}"/>
+
+    <xacro:property name="hip_inertial_xyz"
+      value="${'-0.0045875 0.013414 -7.9537E-05' if name == 'FL' else
+               '-0.0045876 -0.013414 7.9533E-05' if name == 'FR' else
+               '0.0045875 0.013414 7.9537E-05' if name == 'RL' else
+               '0.0045875 -0.013414 -7.9537E-05'}"/>
+    <xacro:property name="hip_inertia"
+      value="${'0.00045769 -1.237E-05 -7.3E-07 0.00087243 -7.8E-07 0.00055188' if name == 'FL' else
+               '0.00045769 1.237E-05 7.3E-07 0.00087243 -7.8E-07 0.00055188' if name == 'FR' else
+               '0.00045769 1.237E-05 -7.3E-07 0.00087243 7.8E-07 0.00055188' if name == 'RL' else
+               '0.00045769 -1.237E-05 7.4E-07 0.00087243 7.8E-07 0.00055188'}"/>
+
+    <xacro:property name="thigh_inertial_xyz"
+      value="${'-0.0074941 -0.01769 -0.051193' if mirror == 1 else '-0.0074845 0.017697 -0.051128'}"/>
+    <xacro:property name="thigh_inertia"
+      value="${'0.00677734 0.00015048 -0.00061274 0.00677509 0.00104516 0.00130459' if mirror == 1 else
+               '0.00702388 -0.00015394 -0.00063679 0.00702296 -0.00107798 0.00130543'}"/>
+
+    <xacro:property name="calf_inertial_xyz"
+      value="${'0.016335 -1.021E-10 -0.086622' if mirror == 1 else '0.016335 -1.0211E-10 -0.086622'}"/>
+    <xacro:property name="foot_inertial_xyz"
+      value="${'-0.0011864 7.4909E-06 -0.0010905' if name == 'FL' else
+               '-0.0011864 7.4905E-06 -0.0010905' if name == 'FR' else
+               '-0.0011864 7.4909E-06 -0.0010905' if name == 'RL' else
+               '-0.0011864 7.4907E-06 -0.0010905'}"/>
+    <xacro:property name="foot_joint_xyz"
+      value="${'0.016271 0.0001 -0.25563' if name == 'FR' else '0.016271 -0.0001 -0.25563'}"/>
+
+    <link name="${hip_link}">
+      <inertial>
+        <origin xyz="${hip_inertial_xyz}" rpy="0 0 0"/>
+        <mass value="0.649"/>
+        <inertia
+          ixx="${hip_inertia.split()[0]}"
+          ixy="${hip_inertia.split()[1]}"
+          ixz="${hip_inertia.split()[2]}"
+          iyy="${hip_inertia.split()[3]}"
+          iyz="${hip_inertia.split()[4]}"
+          izz="${hip_inertia.split()[5]}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://titr2_description/meshes/${name}_hip_Link.STL"/>
+        </geometry>
+        <material name="grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 ${0.10 * mirror} 0" rpy="1.5708 0 0"/>
+        <geometry>
+          <cylinder radius="0.05" length="0.04"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${hip_joint}" type="revolute">
+      <origin xyz="${0.2134 * front_hind} ${0.061 * mirror} 0" rpy="0 0 0"/>
+      <parent link="trunk"/>
+      <child link="${hip_link}"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-1.05" upper="1.05" effort="23.7" velocity="30"/>
+    </joint>
+
+    <link name="${thigh_link}">
+      <inertial>
+        <origin xyz="${thigh_inertial_xyz}" rpy="0 0 0"/>
+        <mass value="1.162"/>
+        <inertia
+          ixx="${thigh_inertia.split()[0]}"
+          ixy="${thigh_inertia.split()[1]}"
+          ixz="${thigh_inertia.split()[2]}"
+          iyy="${thigh_inertia.split()[3]}"
+          iyz="${thigh_inertia.split()[4]}"
+          izz="${thigh_inertia.split()[5]}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://titr2_description/meshes/${thigh_mesh}"/>
+        </geometry>
+        <material name="blue"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.015 0 -0.14" rpy="0 0.15 0"/>
+        <geometry>
+          <box size="0.043 0.03 0.17"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${thigh_joint}" type="revolute">
+      <origin xyz="0 ${0.1063 * mirror} 0" rpy="0 0 0"/>
+      <parent link="${hip_link}"/>
+      <child link="${thigh_link}"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.57" upper="3.49" effort="23.7" velocity="30"/>
+    </joint>
+
+    <link name="${calf_link}">
+      <inertial>
+        <origin xyz="${calf_inertial_xyz}" rpy="0 0 0"/>
+        <mass value="0.177"/>
+        <inertia ixx="0.00138066" ixy="0" ixz="0.00025699" iyy="0.00144788" iyz="0" izz="7.158E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://titr2_description/meshes/${name}_calf_Link.STL"/>
+        </geometry>
+        <material name="green"/>
+      </visual>
+      <collision>
+        <origin xyz="0.017 0 -0.10" rpy="0 -0.42 0"/>
+        <geometry>
+          <box size="0.02 0.02 0.14"/>
+        </geometry>
+      </collision>
+      <collision>
+        <origin xyz="0.036 0 -0.205" rpy="0 0.18 0"/>
+        <geometry>
+          <box size="0.03 0.03 0.06"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${calf_joint}" type="revolute">
+      <origin xyz="0 0 -0.25" rpy="0 0 0"/>
+      <parent link="${thigh_link}"/>
+      <child link="${calf_link}"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-2.7" upper="-0.84" effort="47.4" velocity="15"/>
+    </joint>
+
+    <link name="${foot_link}">
+      <inertial>
+        <origin xyz="${foot_inertial_xyz}" rpy="0 0 0"/>
+        <mass value="0.053"/>
+        <inertia ixx="1.261E-05" ixy="0" ixz="-1.06E-06" iyy="1.429E-05" iyz="0" izz="1.178E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://titr2_description/meshes/${name}_foot_Link.STL"/>
+        </geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0.002 0 0.0039" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="0.021"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${foot_joint}" type="fixed">
+      <origin xyz="${foot_joint_xyz}" rpy="0 0 0"/>
+      <parent link="${calf_link}"/>
+      <child link="${foot_link}"/>
+      <axis xyz="0 0 0"/>
+    </joint>
+
+    <xacro:leg_transmission prefix="${name}" hip_joint="${hip_joint}" thigh_joint="${thigh_joint}" calf_joint="${calf_joint}"/>
+  </xacro:macro>
+</robot>

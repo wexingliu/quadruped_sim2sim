@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+
+<robot name="titr2_description" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="DEBUG" default="false"/>
+  <xacro:arg name="USE_ROS2_CONTROL" default="true"/>
+
+  <xacro:include filename="$(find titr2_description)/xacro/materials.xacro"/>
+  <xacro:include filename="$(find titr2_description)/xacro/leg.xacro"/>
+
+  <xacro:if value="$(arg USE_ROS2_CONTROL)">
+    <xacro:include filename="$(find titr2_description)/xacro/ros2_control.xacro"/>
+  </xacro:if>
+
+  <xacro:if value="$(arg DEBUG)">
+    <link name="world"/>
+    <joint name="base_static_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="world"/>
+      <child link="base"/>
+    </joint>
+  </xacro:if>
+
+  <link name="base">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </visual>
+  </link>
+
+  <joint name="floating_base" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 0"/>
+    <parent link="base"/>
+    <child link="trunk"/>
+  </joint>
+
+  <link name="trunk">
+    <inertial>
+      <origin xyz="0.0010279 0.0059287 0.0024917" rpy="0 0 0"/>
+      <mass value="7.05"/>
+      <inertia ixx="0.046559" ixy="0" ixz="0" iyy="0.076973" iyz="0" izz="0.10029"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://titr2_description/meshes/base_link.STL"/>
+      </geometry>
+      <material name="red"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.008" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.31 0.18 0.15"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="trunk"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.001"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <xacro:leg name="FR" mirror="-1" mirror_dae="False" front_hind="1" front_hind_dae="False"/>
+  <xacro:leg name="FL" mirror="1" mirror_dae="False" front_hind="1" front_hind_dae="False"/>
+  <xacro:leg name="RR" mirror="-1" mirror_dae="False" front_hind="-1" front_hind_dae="False"/>
+  <xacro:leg name="RL" mirror="1" mirror_dae="False" front_hind="-1" front_hind_dae="False"/>
+</robot>
